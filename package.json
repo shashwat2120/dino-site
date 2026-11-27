@@ -1,0 +1,13 @@
+{
+  "name": "dino-dash",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Dino Dash endless runner with a shared leaderboard on Netlify.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12"
+  }
+}
