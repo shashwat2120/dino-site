@@ -182,7 +182,7 @@
 <div class="modal" id="ovMenu" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
   <div class="card">
     <h2 id="menuTitle">Dino Dash</h2>
-    <p class="sub">Pick a difficulty and your character, then run as far as you can. The world changes as you go.</p>
+    <p class="sub">Pick a difficulty and your character, then run as far as you can. New worlds appear every 300 points.</p>
     <h3>Your name</h3>
     <input class="field" id="playerName" maxlength="14" autocomplete="nickname" placeholder="Name for the leaderboard" aria-label="Your name for the leaderboard">
     <h3>Difficulty</h3>
@@ -280,7 +280,7 @@
       night: { sky: '#182d49', sky2: '#29496b', far: '#344f6b', mid: '#486f88', ground: '#617b88', ink: '#e5f3f5', pebble: '#819ba4', cactus: '#92d8e6', cactusDark: '#4f9caf', cloud: '#a7c7d4' }
     }
   ];
-  const THEME_LENGTH = 9000, THEME_FADE = 1200;
+  const THEME_LENGTH = 300, THEME_FADE = 75;
 
   /* ---------- storage ---------- */
   const store = {
@@ -683,7 +683,7 @@
 
   /* ---------- drawing ---------- */
   function activeTheme() {
-    const progress = G.dist / THEME_LENGTH, segment = Math.floor(progress);
+    const progress = G.score / THEME_LENGTH, segment = Math.floor(progress);
     const phase = progress - segment, fade = THEME_FADE / THEME_LENGTH;
     const blend = Math.max(0, Math.min(1, (phase - (1 - fade)) / fade));
     const index = segment % THEMES.length;
@@ -923,8 +923,11 @@
     const g = ctx.createLinearGradient(0, 0, 0, GROUND);
     g.addColorStop(0, P.sky); g.addColorStop(1, P.sky2);
     ctx.fillStyle = g; ctx.fillRect(-10, -10, W + 20, H + 20);
-    ctx.font = '600 13px ' + DISPLAY; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = P.ink;
-    ctx.fillText('WORLD: ' + (theme.blend < 0.5 ? theme.current.name : theme.next.name), 14, 12);
+    const worldLabel = 'WORLD: ' + (theme.blend < 0.5 ? theme.current.name : theme.next.name);
+    ctx.font = '700 12px ' + MONO; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const labelWidth = ctx.measureText(worldLabel).width + 14;
+    ctx.fillStyle = 'rgba(24,16,40,0.65)'; rr(10, 9, labelWidth, 24, 7);
+    ctx.fillStyle = '#ffffff'; ctx.fillText(worldLabel, 17, 21);
 
     ctx.fillStyle = '#fff';
     G.stars.forEach(s => { if (s.x < W) { ctx.globalAlpha = t * 0.8; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.fill(); } });

@@ -8,7 +8,7 @@ An endless-runner browser game with four difficulties, selectable animated chara
 
 - **Game:** a canvas-based browser game in `public/index.html`, with no framework; character artwork is in `public/characters/`.
 - **Characters:** choose the Sloth, Dino, Fox or Turtle before playing. Each has distinct running, jumping and ducking animations, with character-specific collision boxes.
-- **Worlds:** Desert, Jungle and Arctic environments rotate during a run with matching obstacle designs and smooth color transitions.
+- **Worlds:** Desert, Jungle and Arctic environments rotate about every 300 points, with matching obstacle designs and smooth color transitions.
 - **Leaderboard:** a Netlify Function (`netlify/functions/scores.mjs`) that stores each player's best score per difficulty in Netlify Blobs.
 - **Rules:** one entry per name and difficulty (personal best only); names are cleaned to letters, numbers, space, `_ . -`; impossible scores are rejected.
 
