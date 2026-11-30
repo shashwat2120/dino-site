@@ -258,12 +258,13 @@
     insane: { name: 'Insane', desc: 'Tight gaps, everything at once. Good luck.',  base: 560, ramp: 1.25, cap: 1020, gap: 0.74, bird: 50,  boulder: 150, meteor: 300 }
   };
   const SKINS = [
-    { name: 'Sloth', image: 'characters/sloth.png', width: 58, height: 62, body: '#bd6638', belly: '#ffe1b3', plate: '#ffd166', dark: '#542414' },
-    { name: 'Dino', image: 'characters/dino.png', width: 68, height: 55, body: '#a64bd0', belly: '#fff0d6', plate: '#53d9b8', dark: '#542177' },
-    { name: 'Fox', image: 'characters/fox.png', width: 65, height: 58, body: '#22b8ad', belly: '#fff0d6', plate: '#ff972f', dark: '#125c5a' },
-    { name: 'Turtle', image: 'characters/turtle.png', width: 78, height: 50, body: '#f4a447', belly: '#ffdfac', plate: '#23bcb2', dark: '#65412c' }
+    { name: 'Sloth', image: 'characters/sloth.png', width: 58, height: 62, body: '#bd6638', belly: '#ffe1b3', plate: '#ffd166', dark: '#542414', runRate: 8, runBounce: 1.5, runTilt: 0.025, jumpTilt: 0.11, duckPose: { x: 1.14, y: 0.66, tilt: 0.08, breath: 0.015, rate: 3.8 } },
+    { name: 'Dino', image: 'characters/dino.png', width: 68, height: 55, body: '#a64bd0', belly: '#fff0d6', plate: '#53d9b8', dark: '#542177', runRate: 12, runBounce: 2.4, runTilt: 0.05, jumpTilt: 0.16, duckPose: { x: 1.05, y: 0.72, tilt: 0.12, breath: 0.012, rate: 7 } },
+    { name: 'Fox', image: 'characters/fox.png', width: 65, height: 58, body: '#22b8ad', belly: '#fff0d6', plate: '#ff972f', dark: '#125c5a', runRate: 14, runBounce: 3.4, runTilt: 0.065, jumpTilt: 0.18, duckPose: { x: 0.9, y: 0.9, tilt: -0.2, breath: 0.03, rate: 8 } },
+    { name: 'Turtle', image: 'characters/turtle.png', width: 78, height: 50, body: '#f4a447', belly: '#ffdfac', plate: '#23bcb2', dark: '#65412c', runRate: 8, runBounce: 1.2, runTilt: 0.018, jumpTilt: 0.1, duckPose: { x: 0.78, y: 0.82, tilt: -0.035, breath: 0.012, rate: 3 } }
   ];
   const characterImages = SKINS.map(skin => { const image = new Image(); image.src = skin.image; return image; });
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const DAY = { sky: '#fde8c4', sky2: '#fff6e4', far: '#e6b98e', mid: '#d9a06c', ground: '#e9c48c', ink: '#4a3a33', pebble: '#c9a06a', cactus: '#3f8f5a', cactusDark: '#2d6e44', cloud: '#ffffff' };
   const NIGHT = { sky: '#1c2142', sky2: '#2d3363', far: '#2a2f5e', mid: '#363c75', ground: '#3a3f73', ink: '#f3e9d8', pebble: '#5a6099', cactus: '#4fae78', cactusDark: '#3a8a5d', cloud: '#4a5190' };
 
@@ -383,7 +384,7 @@
   const G = {
     mode: 'menu', time: 0, dist: 0, bonus: 0, score: 0, speed: 400, night: 0, flash: 0, shake: 0, deadAt: 0,
     gems: 0, shield: false, invuln: 0, slowT: 0, cause: '',
-    dino: { x: 70, y: GROUND, vy: 0, ducking: false, onGround: true },
+    dino: { x: 70, y: GROUND, vy: 0, ducking: false, duckBlend: 0, onGround: true },
     obstacles: [], items: [], parts: [], nextSpawn: 700,
     clouds: Array.from({ length: 5 }, (_, i) => ({ x: 80 + i * 190, y: rand(24, 100), s: rand(0.7, 1.2) })),
     pebbles: Array.from({ length: 26 }, () => ({ x: rand(0, 800), y: rand(GROUND + 10, H - 8), w: rand(3, 9) })),
@@ -394,7 +395,7 @@
 
   function resetRun() {
     Object.assign(G, { mode: 'running', runStart: G.time, dist: 0, bonus: 0, score: 0, speed: cfg().base, night: 0, flash: 0, shake: 0, gems: 0, shield: false, invuln: 0, slowT: 0, cause: '', obstacles: [], items: [], parts: [], nextSpawn: 650 });
-    Object.assign(G.dino, { y: GROUND, vy: 0, ducking: false, onGround: true });
+    Object.assign(G.dino, { y: GROUND, vy: 0, ducking: false, duckBlend: 0, onGround: true });
   }
 
   /* ---------- particles ---------- */
@@ -418,6 +419,7 @@
 
   function openMenu() {
     G.mode = 'menu'; wantDuck = false;
+    G.dino.ducking = false; G.dino.duckBlend = 0;
     renderMenu(); show('menu');
     $('btnPlay').focus({ preventScroll: true });
   }
@@ -435,7 +437,7 @@
   function resumeGame() { if (G.mode === 'paused') { G.mode = 'running'; show(null); last = performance.now(); } }
 
   function die(cause) {
-    G.mode = 'dead'; G.deadAt = G.time; G.dino.ducking = false; G.cause = cause; G.shake = 0.4;
+    G.mode = 'dead'; G.deadAt = G.time; G.dino.ducking = false; G.dino.duckBlend = 0; G.cause = cause; G.shake = 0.4;
     burst(G.dino.x + 20, G.dino.y - 24, 26, [SKINS[S.skin].body, SKINS[S.skin].plate, '#ffffff'], 300, 80);
     sfx.hit();
     const isBest = G.score > bests[S.diff];
@@ -586,6 +588,7 @@
 
     const d = G.dino;
     d.ducking = wantDuck && d.onGround;
+    d.duckBlend = Math.max(0, Math.min(1, d.duckBlend + (d.ducking ? 1 : -1) * dt / 0.12));
     const wasAir = !d.onGround;
     if (!d.onGround) {
       d.vy += ((wantDuck ? 7200 : 2700)) * dt;
@@ -675,14 +678,40 @@
   function drawDino() {
     const d = G.dino, dead = G.mode === 'dead', sk = SKINS[S.skin];
     if (G.invuln > 0 && Math.floor(G.time * 16) % 2) ctx.globalAlpha = 0.4;
-    const run = (G.mode === 'running' || G.mode === 'menu') && d.onGround;
+    const run = (G.mode === 'running' || G.mode === 'menu') && d.onGround && !d.ducking;
+    const running = G.mode === 'running' && d.onGround && !d.ducking;
     const f = run ? Math.floor(G.time * (G.mode === 'menu' ? 8 : 11)) % 2 : 0;
     const x = d.x;
     const image = characterImages[S.skin];
     if (image && image.complete && image.naturalWidth) {
-      const width = sk.width * (d.ducking ? 1.12 : 1);
-      const height = sk.height * (d.ducking ? 0.62 : 1);
-      ctx.drawImage(image, x + 24 - width / 2, d.y - height, width, height);
+      const reduced = reduceMotion.matches;
+      const phase = G.time * sk.runRate;
+      const duck = reduced ? (d.ducking ? 1 : 0) : d.duckBlend * d.duckBlend * (3 - 2 * d.duckBlend);
+      const pose = sk.duckPose;
+      let bob = 0, tilt = 0, scaleX = 1, scaleY = 1;
+      if (!reduced && running) {
+        const step = Math.sin(phase);
+        bob = Math.abs(step) * sk.runBounce;
+        tilt = step * sk.runTilt;
+        scaleY = 1 - Math.abs(step) * 0.035;
+        scaleX = 1 + Math.abs(step) * 0.018;
+      } else if (!reduced && G.mode === 'menu' && d.onGround) {
+        bob = Math.sin(G.time * 2.4) * 1.5;
+      } else if (!reduced && !d.onGround && G.mode === 'running') {
+        tilt = Math.max(-1, Math.min(1, d.vy / 780)) * sk.jumpTilt;
+      }
+
+      const duckBreath = reduced ? 0 : Math.sin(G.time * pose.rate) * pose.breath * duck;
+      scaleX += (pose.x - scaleX) * duck + duckBreath;
+      scaleY += (pose.y - scaleY) * duck - duckBreath;
+      tilt += pose.tilt * duck;
+      const width = sk.width, height = sk.height;
+      ctx.save();
+      ctx.translate(x + 24, d.y - bob);
+      ctx.rotate(tilt);
+      ctx.scale(scaleX, scaleY);
+      ctx.drawImage(image, -width / 2, -height, width, height);
+      ctx.restore();
     } else if (!d.ducking) {
       const y = d.y - 48;
       ctx.fillStyle = sk.body;
@@ -711,9 +740,11 @@
     }
     ctx.globalAlpha = 1;
     if (G.shield && G.mode === 'running') {
-      const cy = d.ducking ? d.y - 20 : d.y - 26;
+      const cy = d.y - sk.height * (d.ducking ? 0.36 : 0.5);
+      const rx = Math.max(36, sk.width * (d.ducking ? 0.5 : 0.58));
+      const ry = Math.max(24, sk.height * (d.ducking ? 0.4 : 0.62));
       ctx.strokeStyle = 'rgba(143,227,255,0.9)'; ctx.lineWidth = 3; ctx.fillStyle = 'rgba(143,227,255,0.18)';
-      ctx.beginPath(); ctx.ellipse(d.x + 22, cy, 36, d.ducking ? 26 : 38, 0, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(d.x + 24, cy, rx, ry, 0, 0, TAU); ctx.fill(); ctx.stroke();
     }
   }
 
