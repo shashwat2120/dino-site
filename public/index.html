@@ -95,9 +95,9 @@
   .opt small { color: var(--muted); font-size: 0.82rem; line-height: 1.25; }
   .opt .best { font-family: var(--mono); font-size: 0.78rem; color: var(--accent); margin-top: auto; }
   .opt[aria-pressed="true"] { border-color: var(--accent); background: #3d2570; box-shadow: 0 0 0 3px rgba(255, 178, 63, 0.3); }
-  .skins { display: flex; gap: 10px; flex-wrap: wrap; }
-  .skin { width: 64px; text-align: center; background: var(--panel2); border: 2px solid var(--line); border-radius: 14px; padding: 8px 4px 6px; color: var(--text); font: 600 0.78rem var(--display); cursor: pointer; }
-  .skin i { display: block; width: 30px; height: 30px; border-radius: 50%; margin: 0 auto 5px; border: 3px solid rgba(255, 255, 255, 0.85); }
+  .skins { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .skin { min-width: 0; text-align: center; background: var(--panel2); border: 2px solid var(--line); border-radius: 14px; padding: 8px; color: var(--text); font: 600 0.86rem var(--display); cursor: pointer; }
+  .skin img { display: block; width: 100%; height: 76px; margin: 0 auto 5px; object-fit: contain; }
   .skin[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 178, 63, 0.3); }
   .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 20px; }
   .actions .grow { flex: 1; }
@@ -129,6 +129,7 @@
     .tile.wide { grid-column: 1 / -1; }
     .val { font-size: 1.15rem; }
     .opts { grid-template-columns: 1fr; }
+    .skins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .legend { grid-template-columns: 1fr; }
     .tips { display: none; }
   }
@@ -162,7 +163,7 @@
   </div>
 
   <div class="frame">
-    <canvas id="game" tabindex="0" role="img" aria-label="Endless runner game. Jump over cacti and boulders, duck under birds, dodge meteors and collect gems."></canvas>
+    <canvas id="game" tabindex="0" role="img" aria-label="Endless runner game as your selected character. Jump over cacti and boulders, duck under birds, dodge meteors and collect gems."></canvas>
   </div>
 
   <div class="pad">
@@ -181,12 +182,12 @@
 <div class="modal" id="ovMenu" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
   <div class="card">
     <h2 id="menuTitle">Dino Dash</h2>
-    <p class="sub">Pick a difficulty and a dino, then run as far as you can.</p>
+    <p class="sub">Pick a difficulty and your character, then run as far as you can.</p>
     <h3>Your name</h3>
     <input class="field" id="playerName" maxlength="14" autocomplete="nickname" placeholder="Name for the leaderboard" aria-label="Your name for the leaderboard">
     <h3>Difficulty</h3>
     <div class="opts" id="diffOpts"></div>
-    <h3>Your dino</h3>
+    <h3>Your character</h3>
     <div class="skins" id="skinOpts"></div>
     <h3>What you will meet</h3>
     <ul class="legend">
@@ -257,11 +258,12 @@
     insane: { name: 'Insane', desc: 'Tight gaps, everything at once. Good luck.',  base: 560, ramp: 1.25, cap: 1020, gap: 0.74, bird: 50,  boulder: 150, meteor: 300 }
   };
   const SKINS = [
-    { name: 'Lagoon', body: '#2f9e8f', belly: '#c4ecdc', plate: '#f08a3c', dark: '#1f6f65' },
-    { name: 'Ember',  body: '#e2573f', belly: '#ffd9b8', plate: '#ffd166', dark: '#9c3224' },
-    { name: 'Violet', body: '#7c5cd6', belly: '#e3d9ff', plate: '#5ee0c0', dark: '#4a339a' },
-    { name: 'Gold',   body: '#e6b422', belly: '#fff2bf', plate: '#d6584a', dark: '#a07a10' }
+    { name: 'Sloth', image: 'characters/sloth.png', width: 58, height: 62, body: '#bd6638', belly: '#ffe1b3', plate: '#ffd166', dark: '#542414' },
+    { name: 'Dino', image: 'characters/dino.png', width: 68, height: 55, body: '#a64bd0', belly: '#fff0d6', plate: '#53d9b8', dark: '#542177' },
+    { name: 'Fox', image: 'characters/fox.png', width: 65, height: 58, body: '#22b8ad', belly: '#fff0d6', plate: '#ff972f', dark: '#125c5a' },
+    { name: 'Turtle', image: 'characters/turtle.png', width: 78, height: 50, body: '#f4a447', belly: '#ffdfac', plate: '#23bcb2', dark: '#65412c' }
   ];
+  const characterImages = SKINS.map(skin => { const image = new Image(); image.src = skin.image; return image; });
   const DAY = { sky: '#fde8c4', sky2: '#fff6e4', far: '#e6b98e', mid: '#d9a06c', ground: '#e9c48c', ink: '#4a3a33', pebble: '#c9a06a', cactus: '#3f8f5a', cactusDark: '#2d6e44', cloud: '#ffffff' };
   const NIGHT = { sky: '#1c2142', sky2: '#2d3363', far: '#2a2f5e', mid: '#363c75', ground: '#3a3f73', ink: '#f3e9d8', pebble: '#5a6099', cactus: '#4fae78', cactusDark: '#3a8a5d', cloud: '#4a5190' };
 
@@ -510,8 +512,8 @@
     SKINS.forEach((k, i) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'skin'; b.setAttribute('aria-pressed', String(S.skin === i));
-      b.innerHTML = '<i></i><span></span>';
-      b.children[0].style.background = k.body; b.children[1].textContent = k.name;
+      b.innerHTML = '<img alt="" draggable="false"><span></span>';
+      b.children[0].src = k.image; b.children[1].textContent = k.name;
       b.addEventListener('click', () => { S.skin = i; store.set('skin', i); renderMenu(); tone(700, 0.08, 'triangle', 0.05); });
       s.appendChild(b);
     });
@@ -676,7 +678,12 @@
     const run = (G.mode === 'running' || G.mode === 'menu') && d.onGround;
     const f = run ? Math.floor(G.time * (G.mode === 'menu' ? 8 : 11)) % 2 : 0;
     const x = d.x;
-    if (!d.ducking) {
+    const image = characterImages[S.skin];
+    if (image && image.complete && image.naturalWidth) {
+      const width = sk.width * (d.ducking ? 1.12 : 1);
+      const height = sk.height * (d.ducking ? 0.62 : 1);
+      ctx.drawImage(image, x + 24 - width / 2, d.y - height, width, height);
+    } else if (!d.ducking) {
       const y = d.y - 48;
       ctx.fillStyle = sk.body;
       ctx.beginPath(); ctx.moveTo(x + 6, y + 26); ctx.lineTo(x - 14, y + 36); ctx.lineTo(x + 8, y + 40); ctx.fill();
