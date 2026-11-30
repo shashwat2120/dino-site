@@ -258,10 +258,10 @@
     insane: { name: 'Insane', desc: 'Tight gaps, everything at once. Good luck.',  base: 560, ramp: 1.25, cap: 1020, gap: 0.74, bird: 50,  boulder: 150, meteor: 300 }
   };
   const SKINS = [
-    { name: 'Sloth', image: 'characters/sloth.png', width: 58, height: 62, body: '#bd6638', belly: '#ffe1b3', plate: '#ffd166', dark: '#542414', runRate: 8, runBounce: 1.5, runTilt: 0.025, jumpTilt: 0.11, duckPose: { x: 1.14, y: 0.66, tilt: 0.08, breath: 0.015, rate: 3.8 } },
-    { name: 'Dino', image: 'characters/dino.png', width: 68, height: 55, body: '#a64bd0', belly: '#fff0d6', plate: '#53d9b8', dark: '#542177', runRate: 12, runBounce: 2.4, runTilt: 0.05, jumpTilt: 0.16, duckPose: { x: 1.05, y: 0.72, tilt: 0.12, breath: 0.012, rate: 7 } },
-    { name: 'Fox', image: 'characters/fox.png', width: 65, height: 58, body: '#22b8ad', belly: '#fff0d6', plate: '#ff972f', dark: '#125c5a', runRate: 14, runBounce: 3.4, runTilt: 0.065, jumpTilt: 0.18, duckPose: { x: 0.9, y: 0.9, tilt: -0.2, breath: 0.03, rate: 8 } },
-    { name: 'Turtle', image: 'characters/turtle.png', width: 78, height: 50, body: '#f4a447', belly: '#ffdfac', plate: '#23bcb2', dark: '#65412c', runRate: 8, runBounce: 1.2, runTilt: 0.018, jumpTilt: 0.1, duckPose: { x: 0.78, y: 0.82, tilt: -0.035, breath: 0.012, rate: 3 } }
+    { name: 'Sloth', image: 'characters/sloth.png', width: 58, height: 62, body: '#bd6638', belly: '#ffe1b3', plate: '#ffd166', dark: '#542414', runRate: 8, runBounce: 1.5, runTilt: 0.025, jumpTilt: 0.11, duckPose: { x: 1.14, y: 0.66, tilt: 0.08, breath: 0.015, rate: 3.8 }, hitbox: { run: { width: 0.66, height: 0.68, top: 0.16 }, duck: { width: 0.7, height: 0.7, top: 0.12 } } },
+    { name: 'Dino', image: 'characters/dino.png', width: 68, height: 55, body: '#a64bd0', belly: '#fff0d6', plate: '#53d9b8', dark: '#542177', runRate: 12, runBounce: 2.4, runTilt: 0.05, jumpTilt: 0.16, duckPose: { x: 1.05, y: 0.72, tilt: 0.12, breath: 0.012, rate: 7 }, hitbox: { run: { width: 0.64, height: 0.74, top: 0.12 }, duck: { width: 0.7, height: 0.72, top: 0.12 } } },
+    { name: 'Fox', image: 'characters/fox.png', width: 65, height: 58, body: '#22b8ad', belly: '#fff0d6', plate: '#ff972f', dark: '#125c5a', runRate: 14, runBounce: 3.4, runTilt: 0.065, jumpTilt: 0.18, duckPose: { x: 0.9, y: 0.9, tilt: -0.2, breath: 0.03, rate: 8 }, hitbox: { run: { width: 0.62, height: 0.68, top: 0.14 }, duck: { width: 0.68, height: 0.68, top: 0.14 } } },
+    { name: 'Turtle', image: 'characters/turtle.png', width: 78, height: 50, body: '#f4a447', belly: '#ffdfac', plate: '#23bcb2', dark: '#65412c', runRate: 8, runBounce: 1.2, runTilt: 0.018, jumpTilt: 0.1, duckPose: { x: 0.78, y: 0.82, tilt: -0.035, breath: 0.012, rate: 3 }, hitbox: { run: { width: 0.68, height: 0.74, top: 0.14 }, duck: { width: 0.72, height: 0.7, top: 0.14 } } }
   ];
   const characterImages = SKINS.map(skin => { const image = new Image(); image.src = skin.image; return image; });
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -569,7 +569,21 @@
   }
   function dinoRect() {
     const d = G.dino;
-    return d.ducking ? { x: d.x + 6, y: d.y - 28, w: 48, h: 26 } : { x: d.x + 8, y: d.y - 44, w: 32, h: 42 };
+    const sk = SKINS[S.skin], pose = sk.hitbox;
+    const duck = reduceMotion.matches ? (d.ducking ? 1 : 0) : d.duckBlend;
+    const widthScale = 1 + (sk.duckPose.x - 1) * duck;
+    const heightScale = 1 + (sk.duckPose.y - 1) * duck;
+    const width = sk.width * widthScale;
+    const height = sk.height * heightScale;
+    const boxWidth = pose.run.width + (pose.duck.width - pose.run.width) * duck;
+    const boxHeight = pose.run.height + (pose.duck.height - pose.run.height) * duck;
+    const top = pose.run.top + (pose.duck.top - pose.run.top) * duck;
+    return {
+      x: d.x + 24 - width * boxWidth / 2,
+      y: d.y - height + height * top,
+      w: width * boxWidth,
+      h: height * boxHeight
+    };
   }
   const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   const NAMES = { cactus: 'Ran into a cactus', bird: 'Clipped by a bird', boulder: 'Flattened by a boulder', meteor: 'Caught by a meteor' };
