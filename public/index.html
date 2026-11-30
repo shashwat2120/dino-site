@@ -163,7 +163,7 @@
   </div>
 
   <div class="frame">
-    <canvas id="game" tabindex="0" role="img" aria-label="Endless runner game as your selected character. Jump over cacti and boulders, duck under birds, dodge meteors and collect gems."></canvas>
+    <canvas id="game" tabindex="0" role="img" aria-label="Endless runner game as your selected character. Jump over ground obstacles and boulders, duck under birds, dodge meteors and collect gems."></canvas>
   </div>
 
   <div class="pad">
@@ -182,7 +182,7 @@
 <div class="modal" id="ovMenu" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
   <div class="card">
     <h2 id="menuTitle">Dino Dash</h2>
-    <p class="sub">Pick a difficulty and your character, then run as far as you can.</p>
+    <p class="sub">Pick a difficulty and your character, then run as far as you can. The world changes as you go.</p>
     <h3>Your name</h3>
     <input class="field" id="playerName" maxlength="14" autocomplete="nickname" placeholder="Name for the leaderboard" aria-label="Your name for the leaderboard">
     <h3>Difficulty</h3>
@@ -191,7 +191,7 @@
     <div class="skins" id="skinOpts"></div>
     <h3>What you will meet</h3>
     <ul class="legend">
-      <li><b>Cacti</b> jump over</li>
+      <li><b>Ground obstacles</b> jump over</li>
       <li><b>Birds</b> duck, jump or stay low</li>
       <li><b>Boulders</b> roll in fast</li>
       <li><b>Meteors</b> run when the marker flashes</li>
@@ -267,6 +267,20 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const DAY = { sky: '#fde8c4', sky2: '#fff6e4', far: '#e6b98e', mid: '#d9a06c', ground: '#e9c48c', ink: '#4a3a33', pebble: '#c9a06a', cactus: '#3f8f5a', cactusDark: '#2d6e44', cloud: '#ffffff' };
   const NIGHT = { sky: '#1c2142', sky2: '#2d3363', far: '#2a2f5e', mid: '#363c75', ground: '#3a3f73', ink: '#f3e9d8', pebble: '#5a6099', cactus: '#4fae78', cactusDark: '#3a8a5d', cloud: '#4a5190' };
+  const THEMES = [
+    { name: 'Desert', day: DAY, night: NIGHT },
+    {
+      name: 'Jungle',
+      day: { sky: '#b7e5c4', sky2: '#e6f4c8', far: '#82bd85', mid: '#4e9565', ground: '#76a959', ink: '#294c37', pebble: '#558449', cactus: '#48a85d', cactusDark: '#237647', cloud: '#f1ffe7' },
+      night: { sky: '#182b30', sky2: '#254239', far: '#345942', mid: '#386346', ground: '#344e35', ink: '#e0ead3', pebble: '#4d7045', cactus: '#4ba96a', cactusDark: '#277449', cloud: '#5e8068' }
+    },
+    {
+      name: 'Arctic',
+      day: { sky: '#b8e3f2', sky2: '#f0fbff', far: '#b2d2df', mid: '#83b2c5', ground: '#e4f2ee', ink: '#365564', pebble: '#a5c4c6', cactus: '#91d7e5', cactusDark: '#4a9eb2', cloud: '#ffffff' },
+      night: { sky: '#182d49', sky2: '#29496b', far: '#344f6b', mid: '#486f88', ground: '#617b88', ink: '#e5f3f5', pebble: '#819ba4', cactus: '#92d8e6', cactusDark: '#4f9caf', cloud: '#a7c7d4' }
+    }
+  ];
+  const THEME_LENGTH = 9000, THEME_FADE = 1200;
 
   /* ---------- storage ---------- */
   const store = {
@@ -336,7 +350,6 @@
   /* ---------- helpers ---------- */
   const rand = (a, b) => a + Math.random() * (b - a);
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const mix = (a, b, t) => { const A = hex(a), B = hex(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')'; };
   const rr = (x, y, w, h, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); ctx.fill(); };
   const pad = (n, l) => String(n).padStart(l || 5, '0');
 
@@ -586,7 +599,7 @@
     };
   }
   const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-  const NAMES = { cactus: 'Ran into a cactus', bird: 'Clipped by a bird', boulder: 'Flattened by a boulder', meteor: 'Caught by a meteor' };
+  const NAMES = { cactus: 'Hit a ground obstacle', bird: 'Clipped by a bird', boulder: 'Flattened by a boulder', meteor: 'Caught by a meteor' };
 
   function update(dt) {
     G.time += dt;
@@ -669,7 +682,27 @@
   }
 
   /* ---------- drawing ---------- */
-  function pal() { const o = {}; for (const k in DAY) o[k] = mix(DAY[k], NIGHT[k], G.night); return o; }
+  function activeTheme() {
+    const progress = G.dist / THEME_LENGTH, segment = Math.floor(progress);
+    const phase = progress - segment, fade = THEME_FADE / THEME_LENGTH;
+    const blend = Math.max(0, Math.min(1, (phase - (1 - fade)) / fade));
+    const index = segment % THEMES.length;
+    return { current: THEMES[index], next: THEMES[(index + 1) % THEMES.length], blend };
+  }
+
+  function pal(theme) {
+    const colors = {};
+    for (const k in DAY) {
+      const currentDay = hex(theme.current.day[k]), nextDay = hex(theme.next.day[k]);
+      const currentNight = hex(theme.current.night[k]), nextNight = hex(theme.next.night[k]);
+      colors[k] = 'rgb(' + [0, 1, 2].map(i => {
+        const day = currentDay[i] + (nextDay[i] - currentDay[i]) * theme.blend;
+        const night = currentNight[i] + (nextNight[i] - currentNight[i]) * theme.blend;
+        return Math.round(day + (night - day) * G.night);
+      }).join(',') + ')';
+    }
+    return colors;
+  }
 
   function ridge(base, amp, period, par, color) {
     ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, GROUND);
@@ -778,6 +811,51 @@
     ctx.fillStyle = P.cactusDark; rr(cx + 1, o.y + 4, 3, o.h - 8, 2);
   }
 
+  function drawBamboo(o, P) {
+    const count = o.hs.length > 1 ? o.hs.length : 1;
+    const step = count > 1 ? (o.w - 14) / (count - 1) : 0;
+    for (let i = 0; i < count; i++) {
+      const height = o.hs.length > 1 ? o.hs[i] : o.h;
+      const width = Math.min(12, Math.max(8, o.w / count - 4));
+      const x = count > 1 ? o.x + i * step + 7 - width / 2 : o.x + o.w / 2 - width / 2;
+      const top = GROUND - height;
+      ctx.fillStyle = P.cactus; rr(x, top, width, height, 4);
+      ctx.fillStyle = P.cactusDark;
+      for (let y = top + 12; y < GROUND - 5; y += 14) ctx.fillRect(x, y, width, 2);
+      ctx.beginPath(); ctx.moveTo(x + width / 2, top + 12); ctx.lineTo(x - 9, top + 2); ctx.lineTo(x + 2, top + 18); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + width / 2, top + 12); ctx.lineTo(x + width + 9, top + 2); ctx.lineTo(x + width - 2, top + 18); ctx.fill();
+    }
+  }
+
+  function drawIceSpikes(o, P) {
+    const count = o.hs.length > 1 ? o.hs.length : 1;
+    const step = count > 1 ? (o.w - 14) / (count - 1) : 0;
+    for (let i = 0; i < count; i++) {
+      const height = o.hs.length > 1 ? o.hs[i] : o.h;
+      const width = Math.min(28, Math.max(18, (count > 1 ? step : o.w) + 8));
+      const cx = count > 1 ? o.x + i * step + 7 : o.x + o.w / 2;
+      const top = GROUND - height;
+      ctx.fillStyle = P.cactus; ctx.beginPath();
+      ctx.moveTo(cx - width / 2, GROUND); ctx.lineTo(cx - 4, top + height * 0.62);
+      ctx.lineTo(cx, top); ctx.lineTo(cx + 5, top + height * 0.58);
+      ctx.lineTo(cx + width / 2, GROUND); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath();
+      ctx.moveTo(cx - width / 2 + 3, GROUND - 2); ctx.lineTo(cx - 4, top + height * 0.62);
+      ctx.lineTo(cx, top); ctx.lineTo(cx - 1, GROUND - 2); ctx.closePath(); ctx.fill();
+    }
+  }
+
+  function drawThemeObstacle(o, P, theme) {
+    function drawFor(world) {
+      if (world.name === 'Jungle') drawBamboo(o, P);
+      else if (world.name === 'Arctic') drawIceSpikes(o, P);
+      else drawCactus(o, P);
+    }
+    if (theme.blend <= 0) { drawFor(theme.current); return; }
+    ctx.save(); ctx.globalAlpha = 1 - theme.blend; drawFor(theme.current);
+    ctx.globalAlpha = theme.blend; drawFor(theme.next); ctx.restore();
+  }
+
   function drawBird(o) {
     const flap = Math.floor(G.time * 9) % 2;
     ctx.fillStyle = '#d6584a';
@@ -838,13 +916,15 @@
   }
 
   function draw() {
-    const P = pal(), t = G.night;
+    const theme = activeTheme(), P = pal(theme), t = G.night;
     ctx.save();
     if (G.shake > 0) ctx.translate(rand(-5, 5) * Math.min(1, G.shake * 4), rand(-4, 4) * Math.min(1, G.shake * 4));
 
     const g = ctx.createLinearGradient(0, 0, 0, GROUND);
     g.addColorStop(0, P.sky); g.addColorStop(1, P.sky2);
     ctx.fillStyle = g; ctx.fillRect(-10, -10, W + 20, H + 20);
+    ctx.font = '600 13px ' + DISPLAY; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = P.ink;
+    ctx.fillText('WORLD: ' + (theme.blend < 0.5 ? theme.current.name : theme.next.name), 14, 12);
 
     ctx.fillStyle = '#fff';
     G.stars.forEach(s => { if (s.x < W) { ctx.globalAlpha = t * 0.8; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.fill(); } });
@@ -876,7 +956,7 @@
 
     G.items.forEach(drawItem);
     G.obstacles.forEach(o => {
-      if (o.type === 'bird') drawBird(o); else if (o.type === 'cactus') drawCactus(o, P);
+      if (o.type === 'bird') drawBird(o); else if (o.type === 'cactus') drawThemeObstacle(o, P, theme);
       else if (o.type === 'boulder') drawBoulder(o); else drawMeteor(o);
     });
     drawDino();
