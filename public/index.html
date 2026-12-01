@@ -369,6 +369,7 @@
 
   /* ---------- audio ---------- */
   let AC = null;
+  let officerCrashAudio = null;
   function tone(f, d, type, v, slide) {
     if (!S.sound) return;
     try {
@@ -390,6 +391,15 @@
     power: () => tone(520, 0.28, 'triangle', 0.07, 700),
     shield: () => tone(300, 0.25, 'sawtooth', 0.06, 500),
     hit: () => tone(180, 0.45, 'sawtooth', 0.08, -120),
+    officerCrash: () => {
+      if (!S.sound) return;
+      officerCrashAudio = officerCrashAudio || new Audio('audio/officer-sloth-crash.mp3');
+      if (!officerCrashAudio.paused) {
+        officerCrashAudio.pause();
+        officerCrashAudio.currentTime = 0;
+      }
+      officerCrashAudio.play().catch(error => console.warn('Officer Sloth crash audio could not be played.', error));
+    },
     boom: () => tone(120, 0.3, 'sawtooth', 0.06, -60),
     mile: () => { tone(660, 0.1, 'square', 0.04); setTimeout(() => tone(990, 0.14, 'square', 0.04), 90); }
   };
@@ -453,7 +463,8 @@
   function die(cause) {
     G.mode = 'dead'; G.deadAt = G.time; G.dino.ducking = false; G.dino.duckBlend = 0; G.cause = cause; G.shake = 0.4;
     burst(G.dino.x + 20, G.dino.y - 24, 26, [SKINS[S.skin].body, SKINS[S.skin].plate, '#ffffff'], 300, 80);
-    sfx.hit();
+    if (SKINS[S.skin].name === 'Officer Sloth') sfx.officerCrash();
+    else sfx.hit();
     const isBest = G.score > bests[S.diff];
     if (isBest) { bests[S.diff] = G.score; store.set('bests', bests); }
     $('overScore').textContent = G.score;
