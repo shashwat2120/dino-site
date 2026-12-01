@@ -391,6 +391,11 @@
     power: () => tone(520, 0.28, 'triangle', 0.07, 700),
     shield: () => tone(300, 0.25, 'sawtooth', 0.06, 500),
     hit: () => tone(180, 0.45, 'sawtooth', 0.08, -120),
+    stopOfficerCrash: () => {
+      if (!officerCrashAudio) return;
+      officerCrashAudio.pause();
+      if (officerCrashAudio.readyState > 0) officerCrashAudio.currentTime = 0;
+    },
     officerCrash: () => {
       if (!S.sound) return;
       officerCrashAudio = officerCrashAudio || new Audio('audio/officer-sloth-crash.mp3');
@@ -448,6 +453,7 @@
     $('btnPlay').focus({ preventScroll: true });
   }
   function startGame() {
+    sfx.stopOfficerCrash();
     resetRun(); show(null);
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     $('status').textContent = '';
